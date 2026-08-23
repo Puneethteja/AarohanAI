@@ -55,7 +55,7 @@ AarohanAI/
 ├── .gitignore
 ├── README.md
 └── vite.config.js
-
+```
 ## Getting Started
 
 ### Prerequisites
