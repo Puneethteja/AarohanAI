@@ -3,7 +3,7 @@ import os
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from rag_engine import get_socratic_chain
+from rag_engine import invoke_socratic_chat
 
 app = FastAPI(title="AarohanAI Backend")
 
@@ -61,8 +61,7 @@ async def chat_endpoint(request: ChatRequest):
 
     store[roll]["chatHistory"].append({"role": "user", "content": request.message})
 
-    rag_chain = get_socratic_chain()
-    response_text = rag_chain.invoke(request.message)
+    response_text = invoke_socratic_chat(request.message, store[roll]["chatHistory"])
 
     if not response_text:
         response_text = f"Let's explore {request.message} step by step. What are your initial thoughts?"
@@ -75,7 +74,7 @@ async def chat_endpoint(request: ChatRequest):
 class TestResultRequest(BaseModel):
     rollNumber: str
     isCorrect: bool
-    isFinalSubmission: bool = False
+    isFinalSubmission: bool = True  # Enforce final submission by default
 
 @app.post("/api/test-result")
 async def test_result_endpoint(request: TestResultRequest):
@@ -94,18 +93,28 @@ async def test_result_endpoint(request: TestResultRequest):
             "chatHistory": []
         }
 
+    # STRICT CHECK: Prevent any further test actions if already completed
     if store[roll].get("testCompleted", False):
-        raise HTTPException(status_code=400, detail="Test has already been completed for this account.")
+        raise HTTPException(
+            status_code=400, 
+            detail="Assessment already completed. You can only attempt this test once."
+        )
 
     store[roll]["testsAttempted"] += 1
     if request.isCorrect:
         store[roll]["testsPassed"] += 1
 
+    # Mark test as permanently completed on submission
     if request.isFinalSubmission:
         store[roll]["testCompleted"] = True
 
     save_store(store)
-    return {"status": "success", "testsPassed": store[roll]["testsPassed"], "testsAttempted": store[roll]["testsAttempted"]}
+    return {
+        "status": "success", 
+        "testsPassed": store[roll]["testsPassed"], 
+        "testsAttempted": store[roll]["testsAttempted"],
+        "testCompleted": store[roll]["testCompleted"]
+    }
 
 @app.get("/api/progress/{roll_number}")
 async def get_student_progress(roll_number: str):

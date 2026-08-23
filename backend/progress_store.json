@@ -251,12 +251,130 @@
     },
     "125CS0124": {
         "rollNumber": "125CS0124",
-        "queriesCount": 0,
-        "lastQuery": "Diagnostic Test",
-        "topicsExplored": [],
-        "testsPassed": 9,
-        "testsAttempted": 9,
-        "chatHistory": []
+        "queriesCount": 13,
+        "lastQuery": "1 and 1/x",
+        "topicsExplored": [
+            "what is DEEP LEARNING?",
+            "yes",
+            "explain me CNN",
+            "go ahead",
+            "what is deep learning?",
+            "ok got it",
+            "what is 2+2?",
+            "4",
+            "what is differentiationof x*logx",
+            "uv rule?",
+            "1 and 1/x"
+        ],
+        "testsPassed": 17,
+        "testsAttempted": 17,
+        "chatHistory": [
+            {
+                "role": "user",
+                "content": "what is DEEP LEARNING?"
+            },
+            {
+                "role": "assistant",
+                "content": "Hello! Let's explore **Deep Learning** together. \n\nAt a high level, Deep Learning is a specialized and powerful subset of Artificial Intelligence (AI) inspired by the way the human brain processes information.\n\nTo help us build up this concept step-by-step, have you previously learned about **Machine Learning**, or do you have an idea of what an **artificial neural network** is?"
+            },
+            {
+                "role": "user",
+                "content": "yes"
+            },
+            {
+                "role": "assistant",
+                "content": "Great! What math topic, problem, or concept would you like to work on today? Share it with me, and we'll tackle it step by step!"
+            },
+            {
+                "role": "user",
+                "content": "explain me CNN"
+            },
+            {
+                "role": "assistant",
+                "content": "Hello! I\u2019d be glad to explore **Convolutional Neural Networks (CNNs)** with you. \n\nCNNs are a specialized type of neural network designed primarily to work with visual data, like images and videos.\n\nTo build our understanding step-by-step, let's start with the basics: **How does a computer actually \"see\" and represent a digital image?**"
+            },
+            {
+                "role": "user",
+                "content": "go ahead"
+            },
+            {
+                "role": "assistant",
+                "content": "Hello! I'm ready whenever you are. \n\nWhat topic, concept, or specific math problem would you like to explore today? Let me know where we should start!"
+            },
+            {
+                "role": "user",
+                "content": "what is deep learning?"
+            },
+            {
+                "role": "assistant",
+                "content": "**Deep Learning** is a specialized branch of **Machine Learning** that uses **Artificial Neural Networks** with multiple layers (hence the word *\"deep\"*) to automatically learn patterns from large amounts of data. \n\nThink of it like learning how to recognize a face:\n* Early layers might look for simple things like edges and lines.\n* Middle layers combine those edges into shapes like eyes, noses, or ears.\n* Deepest layers put it all together to recognize the entire face.\n\nTo help us explore this together: **What do you think makes \"Deep Learning\" different from traditional programming where a human writes all the rules?**"
+            },
+            {
+                "role": "user",
+                "content": "go ahead"
+            },
+            {
+                "role": "assistant",
+                "content": "In traditional programming, a human programmer writes down explicit rules: \n> *\u201cIf it has pointy ears, whiskers, and says 'meow', classify it as a cat.\u201d*\n\nIn **Deep Learning**, we don't write the rules at all. Instead:\n1. We feed the network thousands of labeled examples (e.g., thousands of pictures of cats and dogs).\n2. The network looks at the data and **figures out the patterns and rules on its own**.\n\nTo see how it gets better over time: **How do you think the network figures out whether its guess is right or wrong while it's learning?**"
+            },
+            {
+                "role": "user",
+                "content": "ok got it"
+            },
+            {
+                "role": "assistant",
+                "content": "Awesome! \n\nNow, to see how it actually learns: whenever the network makes a guess, it compares its prediction to the real label (for example, guessing \"dog\" when the image is actually a \"cat\").\n\nIf it makes a mistake, it calculates the **error** (or *loss*) and slightly adjusts its internal settings (called **weights**) so it makes a better guess next time. This feedback loop is repeated millions of times!\n\nWould you like to explore **how neural networks are structured with layers**, or are you curious about **real-world applications of Deep Learning** (like self-driving cars, voice assistants, etc.)?"
+            },
+            {
+                "role": "user",
+                "content": "what is 2+2?"
+            },
+            {
+                "role": "assistant",
+                "content": "$2 + 2 = 4$!\n\nWhat would you like to explore next? We can continue with Deep Learning or dive into another math/computer science topic!"
+            },
+            {
+                "role": "user",
+                "content": "what is 2+2?"
+            },
+            {
+                "role": "assistant",
+                "content": "If you have two items and you add two more to the group, how many do you have in total?"
+            },
+            {
+                "role": "user",
+                "content": "4"
+            },
+            {
+                "role": "assistant",
+                "content": "Spot on. \n\nNow, would you like to return to how computers use numbers to represent images in a CNN, or is there another question on your mind?"
+            },
+            {
+                "role": "user",
+                "content": "what is differentiationof x*logx"
+            },
+            {
+                "role": "assistant",
+                "content": "To find the derivative of two functions multiplied together, like x and log(x), which differentiation rule should we use?"
+            },
+            {
+                "role": "user",
+                "content": "uv rule?"
+            },
+            {
+                "role": "assistant",
+                "content": "Exactly right, the product rule.\n\nIf we let u = x and v = log(x), what are the derivatives of u and v individually?"
+            },
+            {
+                "role": "user",
+                "content": "1 and 1/x"
+            },
+            {
+                "role": "assistant",
+                "content": "Spot on.\n\nNow, plug u, v, and their derivatives into the product rule formula: (u * v' + v * u'). \n\nWhat does that expression look like once you simplify it?"
+            }
+        ],
+        "testCompleted": true
     },
     "125CS0094": {
         "rollNumber": "125CS0094",
@@ -292,6 +410,54 @@
             {
                 "role": "assistant",
                 "content": "Welcome! I would love to explore Machine Learning (ML) with you step-by-step.\n\nAt its core, **Machine Learning** is a way of getting computers to learn from data and experience, rather than giving them explicit, step-by-step instructions for every single scenario.\n\nTo kick things off, let's compare it to how traditional computer programs work:\n\nIf you want a program to act like a basic calculator, a programmer writes exact rules (like \"if user presses '+', add the two numbers\"). \n\nNow, imagine you want a computer to look at a photo and tell you whether it's a **dog** or a **cat**. Why do you think writing explicit, step-by-step rules for that would be extremely difficult for a programmer?"
+            }
+        ]
+    },
+    "1": {
+        "rollNumber": "1",
+        "queriesCount": 4,
+        "lastQuery": "act like a socratic mentor dude",
+        "topicsExplored": [
+            "what is web development?",
+            "go ahead",
+            "what is 2+2?",
+            "act like a socratic mentor dude"
+        ],
+        "testsPassed": 4,
+        "testsAttempted": 9,
+        "testCompleted": true,
+        "chatHistory": [
+            {
+                "role": "user",
+                "content": "what is web development?"
+            },
+            {
+                "role": "assistant",
+                "content": "At its core, **web development** is the art and science of building, creating, and maintaining websites and web applications that run in an internet browser.\n\nTo help us break it down, think about a website you visit every day (like YouTube, an online store, or Google). \n\nWhat are some of the different things you notice happening on the screen when you interact with it? (For example: how it looks, what happens when you click a button, etc.)"
+            },
+            {
+                "role": "user",
+                "content": "go ahead"
+            },
+            {
+                "role": "assistant",
+                "content": "Web development is broadly divided into two main parts:\n\n1. **Front-End (The Client Side):** Everything the user sees and interacts with directly on the screen\u2014like layouts, colors, fonts, buttons, and animations.\n2. **Back-End (The Server Side):** The behind-the-scenes engine that handles data storage, security, user accounts, and business logic.\n\nWhen these two work together, you get a full, functional website.\n\nTo start with the front-end, there are **three core technologies** used to build what you see in the browser. Have you heard of any of these three languages before?"
+            },
+            {
+                "role": "user",
+                "content": "what is 2+2?"
+            },
+            {
+                "role": "assistant",
+                "content": "2 + 2 = 4.\n\nNow, bringing our focus back to web development: \n\nWere you familiar with any of the three foundational front-end languages (hint: one defines structure, one adds style, and one adds interactivity)?"
+            },
+            {
+                "role": "user",
+                "content": "act like a socratic mentor dude"
+            },
+            {
+                "role": "assistant",
+                "content": "Understood. Let's build the concept from the ground up together.\n\nImagine you are building a house:\n1. First, you need the raw physical structure: the brick walls, wooden frames, and rooms.\n2. Next, you add paint, wallpaper, curtains, and interior styling to make it look great.\n3. Finally, you install electricity, plumbing, and smart appliances so things actually function and react when you flip a switch.\n\nIf a website is like that house, what do you think serves as the basic \"skeleton\" or structure of a web page?"
             }
         ]
     }
