@@ -1,0 +1,298 @@
+{
+    "125AI0006": {
+        "rollNumber": "125AI0006",
+        "queriesCount": 5,
+        "lastQuery": "Evaluate this student answer naturally as a mentor: \"magnetic field increases with increase of current in that small element\n\" for the prompt: \"How does the Biot-Savart Law relate magnetic field generation to electric current?\"",
+        "topicsExplored": [
+            "explain me something",
+            "explain me DSA",
+            "Evaluate this student answer naturally as a mentor: \"it is really a good question\" for the prompt: \"How does the Biot-Savart Law relate magnetic field generation to electric current?\"",
+            "Evaluate this student answer naturally as a mentor: \"yes\" for the prompt: \"How does the Biot-Savart Law relate magnetic field generation to electric current?\"",
+            "Evaluate this student answer naturally as a mentor: \"magnetic field increases with increase of current in that small element\n\" for the prompt: \"How does the Biot-Savart Law relate magnetic field generation to electric current?\""
+        ]
+    },
+    "szdfsdf": {
+        "rollNumber": "szdfsdf",
+        "queriesCount": 5,
+        "lastQuery": "what is deep learning/",
+        "topicsExplored": [
+            "what is deep learning?",
+            "neutrons?",
+            "what is deep learning/"
+        ],
+        "testsPassed": 0,
+        "testsAttempted": 0
+    },
+    "2222": {
+        "rollNumber": "2222",
+        "queriesCount": 3,
+        "lastQuery": "dddd",
+        "topicsExplored": [
+            "what is deep learning",
+            "dddd"
+        ],
+        "testsPassed": 0,
+        "testsAttempted": 0,
+        "customTests": []
+    },
+    "1222": {
+        "rollNumber": "1222",
+        "queriesCount": 14,
+        "lastQuery": "what is number system",
+        "topicsExplored": [
+            "what is deep learning",
+            "what is number system"
+        ],
+        "testsPassed": 3,
+        "testsAttempted": 3
+    },
+    "HH": {
+        "rollNumber": "HH",
+        "queriesCount": 53,
+        "lastQuery": "whis is differentiation of x*logx",
+        "topicsExplored": [
+            "hello",
+            "nhbhbbh",
+            "explain me deep learning",
+            "explain me dl",
+            "explain me ML and DL",
+            "what is 2+2?",
+            "answer my next question",
+            "??",
+            "explain me DL",
+            "what is dl?",
+            "explainme DL",
+            "what is DL?",
+            "deep learning?",
+            "what is 2+2",
+            "sure",
+            "what is deep learning?",
+            "waht is deep learning?",
+            "no explainh me from start",
+            "machine learning",
+            "and what is deep learning?",
+            "what is deep learning/",
+            "what is YOLO?",
+            "5?",
+            "4?",
+            "is the answer correct?",
+            "2+2 question",
+            "is it 4?",
+            "what is 2+3?",
+            "is it 5?",
+            "what is 2+7?",
+            "is it 9?",
+            "7 steps and 2 steps is 7, 8, 9 onlyright?",
+            "whis is differentiation of x*logx",
+            "uv rule?",
+            "differentiation ("
+        ],
+        "testsPassed": 22,
+        "testsAttempted": 33,
+        "chatHistory": [
+            {
+                "sender": "user",
+                "text": "and what is deep learning?"
+            },
+            {
+                "sender": "ai",
+                "text": "Hello! I'd be glad to help you explore that concept step-by-step.\n\nTo help you discover what **Deep Learning** is, let's build on how computers process complex information. \n\nThink about how your own brain recognizes a complex object, like a face or a handwriting sample. What kind of biological structure in the brain works together in interconnected layers to process that information? \n\nHave you heard of a computer model inspired by this biological structure?"
+            },
+            {
+                "sender": "user",
+                "text": "what is deep learning/"
+            },
+            {
+                "sender": "ai",
+                "text": "Hello! I'm glad you asked. I'm here to help you explore this concept step-by-step.\n\nTo help us build a clear understanding together, let's start with something familiar:\n\nWhen a young child learns to recognize an image\u2014for instance, distinguishing a cat from a dog\u2014do they memorize every single picture of a cat in the world, or do they learn to identify specific features (like the shape of the ears, whiskers, and eyes) in stages? \n\nHow do you think a computer program might try to break down and learn complex patterns like this?"
+            },
+            {
+                "role": "user",
+                "content": "what is YOLO?"
+            },
+            {
+                "role": "assistant",
+                "content": "Hello! I am **AarohanAI**, your mentor. I'm excited to help you explore this powerful concept!\n\nThe name **YOLO** actually gives us a big clue about how it works\u2014it stands for **\"You Only Look Once.\"** It is a breakthrough approach used in Computer Vision.\n\nTo help us understand what YOLO does, let's start with a foundational question:\n\nImagine you show a computer a photo of a street full of cars, pedestrians, and traffic lights. \n* What is the difference between asking the computer to simply tell you **what** is in the image versus asking it to pinpoint **where** every single object is located? \n\nWhat do you think?"
+            },
+            {
+                "role": "user",
+                "content": "what is 2+2?"
+            },
+            {
+                "role": "assistant",
+                "content": "Hello! Let's work through this together. \n\nImagine you have a small basket with **2** apples in it. If someone puts **2** more apples into your basket, how many apples do you have in total if you count them all up?"
+            },
+            {
+                "role": "user",
+                "content": "5?"
+            },
+            {
+                "role": "assistant",
+                "content": "Hello! I see you've shared \"5.\" \n\nCould you please provide a bit more detail about the problem or concept you are working on? \n\nIf \"5\" is an answer you arrived at for a specific question, tell me what the problem is and how you reached that number, so we can walk through your thinking together!"
+            },
+            {
+                "role": "user",
+                "content": "4?"
+            },
+            {
+                "role": "assistant",
+                "content": "Hello! I see you've shared the number **4**. \n\nTo help me guide you through this step-by-step, could you please share the full problem or question you are working on? \n\nIf \"4\" is your proposed answer, tell me a bit about how you arrived at it\u2014what steps or reasoning did you use?"
+            },
+            {
+                "role": "user",
+                "content": "is the answer correct?"
+            },
+            {
+                "role": "assistant",
+                "content": "Hello! I would be delighted to help you verify your work, but I cannot see the problem or the answer you are referring to yet.\n\nCould you please share:\n1. **The question or problem** you are trying to solve?\n2. **Your answer**, along with the steps or reasoning you used to get there?\n\nOnce you share those details, we can walk through the concepts together to see if you are on the right track!"
+            },
+            {
+                "role": "user",
+                "content": "2+2 question"
+            },
+            {
+                "role": "assistant",
+                "content": "Hello! I am AarohanAI, your learning mentor. I'm glad to help you work through this addition problem!\n\nTo help us find the answer together, let's think about it visually: \n\nImagine you have **2** items (like 2 apples) in front of you. If someone hands you **2** more items, what do you get if you count them all up one by one starting from 1?"
+            },
+            {
+                "role": "user",
+                "content": "is it 4?"
+            },
+            {
+                "role": "assistant",
+                "content": "Spot on! That is correct. Excellent work! \n\nHow are you feeling about this concept now? Would you like to summarize the steps we took to get here, or are you ready to move on to the next topic?"
+            },
+            {
+                "role": "user",
+                "content": "what is 2+3?"
+            },
+            {
+                "role": "assistant",
+                "content": "Let's work through this together! \n\nImagine you have 2 apples in a basket, and a friend gives you 3 more apples. \n\nIf you count all the apples together starting from 2, what total number do you reach?"
+            },
+            {
+                "role": "user",
+                "content": "is it 5?"
+            },
+            {
+                "role": "assistant",
+                "content": "Hello! I'd love to help you check if 5 is correct, but could you please share the specific math problem or question you are working on? \n\nOnce you share the question (and maybe how you arrived at 5), we can go through it step-by-step together!"
+            },
+            {
+                "role": "user",
+                "content": "what is 2+7?"
+            },
+            {
+                "role": "assistant",
+                "content": "Let's figure this out together! \n\nImagine you start with the number **7** and you want to count up by **2** more steps. \n\nWhat number do you land on if you count 2 steps forward from 7?"
+            },
+            {
+                "role": "user",
+                "content": "is it 9?"
+            },
+            {
+                "role": "assistant",
+                "content": "I'd love to help you check that! Could you please share the specific problem or equation you are currently working on? \n\nOnce you share it, we can walk through the steps together to see if 9 is correct!"
+            },
+            {
+                "role": "user",
+                "content": "7 steps and 2 steps is 7, 8, 9 onlyright?"
+            },
+            {
+                "role": "assistant",
+                "content": "Spot on! You nailed it! \n\nStarting at 7 and taking 2 more steps forward (8, 9) gets you to **9**. So, 7 steps and 2 steps make 9 steps in total.\n\nHow would you write this as a math number sentence using the plus (**+**) sign and equals (**=**) sign?"
+            },
+            {
+                "role": "user",
+                "content": "whis is differentiation of x*logx"
+            },
+            {
+                "role": "assistant",
+                "content": "Let's work through the derivative of $x \\cdot \\log(x)$ together step-by-step!\n\nNotice that $x \\cdot \\log(x)$ is a product of two different functions of $x$: $x$ and $\\log(x)$. \n\nDo you recall which calculus rule we use when we need to differentiate a product of two functions?"
+            },
+            {
+                "role": "user",
+                "content": "uv rule?"
+            },
+            {
+                "role": "assistant",
+                "content": "Ah, the \"uv rule\"! That is a classic and very useful tool in calculus. \n\nTo help guide you best, could you tell me if you are currently working on **differentiation** (finding the derivative of a product of two functions) or **integration** (like integration by parts)?"
+            },
+            {
+                "role": "user",
+                "content": "differentiation ("
+            },
+            {
+                "role": "assistant",
+                "content": "It looks like your message got cut off! \n\nCould you share the complete function or problem you're trying to differentiate? \n\nOr, if you are looking to understand the core concept of differentiation from scratch, let me know, and we can start with a simple question about slopes and rates of change!"
+            },
+            {
+                "role": "user",
+                "content": "whis is differentiation of x*logx"
+            },
+            {
+                "role": "assistant",
+                "content": "To find the derivative of $x \\cdot \\log(x)$, notice that we are multiplying two different functions together: $x$ and $\\log(x)$. \n\nDo you remember what rule we use in calculus when we need to take the derivative of a product of two functions?"
+            }
+        ]
+    },
+    "06": {
+        "rollNumber": "06",
+        "queriesCount": 3,
+        "lastQuery": "hh",
+        "topicsExplored": [
+            "ggggg",
+            "kjcshk",
+            "hh"
+        ],
+        "testsPassed": 0,
+        "testsAttempted": 0,
+        "customTests": []
+    },
+    "125CS0124": {
+        "rollNumber": "125CS0124",
+        "queriesCount": 0,
+        "lastQuery": "Diagnostic Test",
+        "topicsExplored": [],
+        "testsPassed": 9,
+        "testsAttempted": 9,
+        "chatHistory": []
+    },
+    "125CS0094": {
+        "rollNumber": "125CS0094",
+        "queriesCount": 3,
+        "lastQuery": "explain me ML",
+        "topicsExplored": [
+            "what is deep learning?",
+            "explain me ML"
+        ],
+        "testsPassed": 16,
+        "testsAttempted": 19,
+        "chatHistory": [
+            {
+                "role": "user",
+                "content": "what is deep learning?"
+            },
+            {
+                "role": "assistant",
+                "content": "Deep learning is a fascinating topic in Artificial Intelligence! \n\nTo help us build this concept together step-by-step, let me ask you a quick question:\n\nWhen you learn to recognize something new\u2014like telling the difference between a cat and a dog\u2014how do you think your brain processes that information? What comes to mind when you think of how humans learn versus how a regular computer program works?"
+            },
+            {
+                "role": "user",
+                "content": "explain me ML"
+            },
+            {
+                "role": "assistant",
+                "content": "Hello! I would love to help you explore Machine Learning (ML). \n\nTo help us build this concept together, let's start with a quick thought experiment:\n\nThink about how you learned to recognize a **cat** when you were younger. Did someone give you a strict list of coded rules (like exact ear height and whisker counts), or did you learn by seeing many examples of cats over time? \n\nWhat do you think?"
+            },
+            {
+                "role": "user",
+                "content": "explain me ML"
+            },
+            {
+                "role": "assistant",
+                "content": "Welcome! I would love to explore Machine Learning (ML) with you step-by-step.\n\nAt its core, **Machine Learning** is a way of getting computers to learn from data and experience, rather than giving them explicit, step-by-step instructions for every single scenario.\n\nTo kick things off, let's compare it to how traditional computer programs work:\n\nIf you want a program to act like a basic calculator, a programmer writes exact rules (like \"if user presses '+', add the two numbers\"). \n\nNow, imagine you want a computer to look at a photo and tell you whether it's a **dog** or a **cat**. Why do you think writing explicit, step-by-step rules for that would be extremely difficult for a programmer?"
+            }
+        ]
+    }
+}
