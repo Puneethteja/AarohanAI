@@ -70,17 +70,17 @@ Navigate to the backend directory and install dependencies:
 ```bash
 cd backend
 pip install fastapi uvicorn pydantic langchain langchain-huggingface
-
+```
 Set your Hugging Face API token in your environment:
 
 ```bash
 export HUGGINGFACEHUB_API_TOKEN="your_hf_token_here"
-
+```
 Run the FastAPI server:
-
+```
 Bash
 python main.py
-
+```
 The API will run at `http://127.0.0.1:8000`.
 
 ## Frontend Setup
@@ -90,8 +90,9 @@ Navigate to the frontend directory and install packages:
 ```bash
 cd frontend
 npm install
-
+```
 Start the development server:
 
 ```bash
 npm run dev
+```
