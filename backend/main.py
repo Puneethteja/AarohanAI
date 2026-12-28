@@ -1,9 +1,10 @@
 import json
 import os
-from fastapi import FastAPI, HTTPException
+import shutil
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from rag_engine import invoke_socratic_chat
+from rag_engine import UPLOADS_DIR, ingest_document, invoke_socratic_chat
 
 app = FastAPI(title="AarohanAI Backend")
 
@@ -30,6 +31,69 @@ def save_store(data):
     with open(DB_FILE, "w") as f:
         json.dump(data, f, indent=4)
 
+def _default_student_record(roll: str) -> dict:
+    return {
+        "rollNumber": roll,
+        "queriesCount": 0,
+        "lastQuery": "General Inquiry",
+        "topicsExplored": [],
+        "testsPassed": 0,
+        "testsAttempted": 0,
+        "testCompleted": False,
+        "chatHistory": [],
+        "uploadedDocs": [],
+    }
+
+
+@app.post("/api/upload")
+async def upload_document(
+    file: UploadFile = File(...),
+    rollNumber: str = Form("125AI0006"),
+):
+    roll = rollNumber.strip() if rollNumber else "125AI0006"
+    filename = os.path.basename(file.filename or "document.pdf")
+    ext = os.path.splitext(filename)[1].lower()
+    if ext not in {".pdf", ".txt", ".md", ".csv"}:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported file format. Please upload a .pdf, .txt, .md, or .csv file.",
+        )
+
+    user_upload_dir = os.path.join(UPLOADS_DIR, roll)
+    os.makedirs(user_upload_dir, exist_ok=True)
+    file_path = os.path.join(user_upload_dir, filename)
+
+    try:
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+        result = ingest_document(file_path=file_path, filename=filename, roll_number=roll)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to process document: {e}")
+
+    store = load_store()
+    if roll not in store:
+        store[roll] = _default_student_record(roll)
+    store[roll].setdefault("uploadedDocs", [])
+
+    # Update or append document entry
+    existing = [d for d in store[roll]["uploadedDocs"] if d.get("filename") != filename]
+    existing.append(result)
+    store[roll]["uploadedDocs"] = existing
+    save_store(store)
+
+    return {"status": "success", "document": result, "uploadedDocs": store[roll]["uploadedDocs"]}
+
+
+@app.get("/api/documents/{roll_number}")
+async def list_uploaded_documents(roll_number: str):
+    store = load_store()
+    clean_roll = roll_number.strip() if roll_number else "125AI0006"
+    data = store.get(clean_roll, {})
+    return {"rollNumber": clean_roll, "uploadedDocs": data.get("uploadedDocs", [])}
+
+
 class ChatRequest(BaseModel):
     message: str
     rollNumber: str
@@ -40,16 +104,7 @@ async def chat_endpoint(request: ChatRequest):
     roll = request.rollNumber.strip() if request.rollNumber else "125AI0006"
 
     if roll not in store:
-        store[roll] = {
-            "rollNumber": roll,
-            "queriesCount": 0,
-            "lastQuery": "General Inquiry",
-            "topicsExplored": [],
-            "testsPassed": 0,
-            "testsAttempted": 0,
-            "testCompleted": False,
-            "chatHistory": []
-        }
+        store[roll] = _default_student_record(roll)
 
     if "chatHistory" not in store[roll]:
         store[roll]["chatHistory"] = []
@@ -61,7 +116,17 @@ async def chat_endpoint(request: ChatRequest):
 
     store[roll]["chatHistory"].append({"role": "user", "content": request.message})
 
-    response_text = invoke_socratic_chat(request.message, store[roll]["chatHistory"])
+    try:
+        response_text = invoke_socratic_chat(
+            question=request.message,
+            history_dicts=store[roll]["chatHistory"],
+            roll_number=roll,
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Qwen 3 RAG error: {e}. Ensure Ollama is running with a qwen3 model or HuggingFace token is configured.",
+        )
 
     if not response_text:
         response_text = f"Let's explore {request.message} step by step. What are your initial thoughts?"

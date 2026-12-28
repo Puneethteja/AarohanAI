@@ -1,26 +1,37 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, Bot, User, Sparkles, Loader2 } from "lucide-react";
+import { Send, Bot, User, Sparkles, Loader2, Upload, FileText } from "lucide-react";
 
 export default function ChatDashboard({ user }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadedDocs, setUploadedDocs] = useState([]);
+  const [uploadStatus, setUploadStatus] = useState(null);
   const messagesEndRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     async function loadHistory() {
       try {
-        const res = await fetch(`http://localhost:8000/api/progress/${encodeURIComponent(user.rollNumber)}`);
-        const data = await res.json();
+        const [progressRes, docsRes] = await Promise.all([
+          fetch(`http://localhost:8000/api/progress/${encodeURIComponent(user.rollNumber)}`),
+          fetch(`http://localhost:8000/api/documents/${encodeURIComponent(user.rollNumber)}`)
+        ]);
+        const data = await progressRes.json();
         if (data.chatHistory && data.chatHistory.length > 0) {
           setMessages(data.chatHistory);
         } else {
           setMessages([
             {
               role: "assistant",
-              content: `Hello ${user.name}. Ask a doubt or concept to begin.`
+              content: `Hello ${user.name}. Upload a document or ask a doubt to begin.`
             }
           ]);
+        }
+        if (docsRes.ok) {
+          const docsData = await docsRes.json();
+          setUploadedDocs(docsData.uploadedDocs || []);
         }
       } catch (err) {
         console.error(err);
@@ -49,7 +60,11 @@ export default function ChatDashboard({ user }) {
         body: JSON.stringify({ message: userMessage, rollNumber: user.rollNumber })
       });
       const data = await res.json();
-      setMessages((prev) => [...prev, { role: "assistant", content: data.response }]);
+      if (!res.ok) {
+        setMessages((prev) => [...prev, { role: "assistant", content: data.detail || "Error generating response." }]);
+      } else {
+        setMessages((prev) => [...prev, { role: "assistant", content: data.response }]);
+      }
     } catch (err) {
       setMessages((prev) => [
         ...prev,
@@ -60,16 +75,78 @@ export default function ChatDashboard({ user }) {
     }
   };
 
+  const handleFileUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || uploading) return;
+
+    setUploading(true);
+    setUploadStatus(null);
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("rollNumber", user.rollNumber);
+
+    try {
+      const res = await fetch("http://localhost:8000/api/upload", {
+        method: "POST",
+        body: formData
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setUploadStatus({ type: "error", text: data.detail || "Upload failed." });
+      } else {
+        setUploadedDocs(data.uploadedDocs || []);
+        setUploadStatus({
+          type: "success",
+          text: `Indexed "${data.document.filename}" (${data.document.chunks} chunks).`
+        });
+      }
+    } catch (err) {
+      setUploadStatus({ type: "error", text: "Failed to upload document." });
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
+  };
+
   return (
     <div className="flex-1 flex flex-col h-full bg-slate-950 overflow-hidden">
-      <div className="px-6 py-4 border-b border-slate-800 bg-slate-900/50 flex items-center justify-between">
+      <div className="px-6 py-4 border-b border-slate-800 bg-slate-900/50 flex items-center justify-between gap-4 flex-wrap">
         <div className="flex items-center space-x-3">
           <div className="p-2 bg-indigo-600/20 text-indigo-400 rounded-xl border border-indigo-500/30">
             <Sparkles size={20} />
           </div>
           <div>
             <h2 className="text-base font-bold text-white">Socratic Mentor</h2>
+            {uploadedDocs.length > 0 && (
+              <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
+                <FileText size={12} className="text-indigo-400" />
+                <span>{uploadedDocs.map((d) => d.filename).join(", ")}</span>
+              </p>
+            )}
           </div>
+        </div>
+        <div className="flex items-center gap-3">
+          {uploadStatus && (
+            <span className={`text-xs px-2.5 py-1 rounded-lg ${uploadStatus.type === "error" ? "bg-red-500/20 text-red-300" : "bg-emerald-500/20 text-emerald-300"}`}>
+              {uploadStatus.text}
+            </span>
+          )}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.txt,.md,.csv"
+            onChange={handleFileUpload}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => fileInputRef.current?.click()}
+            className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 rounded-xl text-xs font-medium flex items-center gap-2 cursor-pointer border border-slate-700 transition-colors"
+          >
+            {uploading ? <Loader2 size={14} className="animate-spin text-indigo-400" /> : <Upload size={14} className="text-indigo-400" />}
+            <span>{uploading ? "Indexing..." : "Upload Document"}</span>
+          </button>
         </div>
       </div>
 
