@@ -1,13 +1,18 @@
+import json
 import os
 import re
+import zipfile
+import xml.etree.ElementTree as ET
 from functools import lru_cache
+from typing import Iterator
 from dotenv import load_dotenv
 
-from langchain_community.document_loaders import PyPDFLoader, PyPDFDirectoryLoader, TextLoader
+from langchain_community.document_loaders import CSVLoader, PyPDFLoader, PyPDFDirectoryLoader, TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEndpoint, ChatHuggingFace
 from langchain_chroma import Chroma
 from langchain_ollama import ChatOllama
+from langchain_openai import ChatOpenAI
 from langchain_core.chat_history import InMemoryChatMessageHistory
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
@@ -23,10 +28,12 @@ HUGGINGFACE_API_KEY = (
     or os.getenv("HUGGINGFACE_API_KEY")
     or os.getenv("HF_TOKEN")
 )
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+QWEN_OPENROUTER_MODEL = os.getenv("QWEN_OPENROUTER_MODEL", "qwen/qwen3.7-flash")
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
 QWEN_OLLAMA_MODEL = os.getenv("QWEN_MODEL", "qwen3:4b")
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-QWEN_HF_MODEL = os.getenv("QWEN_HF_MODEL", "Qwen/Qwen3-8B")
+QWEN_HF_MODEL = os.getenv("QWEN_HF_MODEL", "Qwen/Qwen3-32B")
 
 KNOWLEDGE_BASE_DIR = "./data/curriculum"
 UPLOADS_DIR = "./data/uploads"
@@ -82,8 +89,9 @@ def get_vector_store() -> Chroma:
             raw_docs = [
                 Document(
                     page_content=(
-                        "Core curriculum principles: electrical engineering, circuit analysis, "
-                        "transmission lines, differential equations, and AI/ML foundational concepts."
+                        "AarohanAI is a universal learning companion supporting any subject, "
+                        "topic, or uploaded document—including science, history, literature, "
+                        "business, programming, mathematics, arts, and everyday curiosity."
                     ),
                     metadata={"source": "default_curriculum", "rollNumber": "global"},
                 )
@@ -99,59 +107,146 @@ def get_vector_store() -> Chroma:
     return vector_store
 
 
-def load_uploaded_document(file_path: str) -> list[Document]:
-    """Load an uploaded PDF, TXT, MD, or CSV file using LangChain document loaders."""
+def _lazy_load_docx(file_path: str) -> Iterator[Document]:
+    """Lazily extract text from a .docx file using built-in zipfile + XML parsing."""
+    with zipfile.ZipFile(file_path) as zf:
+        if "word/document.xml" not in zf.namelist():
+            return
+        xml_bytes = zf.read("word/document.xml")
+    root = ET.fromstring(xml_bytes)
+    paragraphs = []
+    for p in root.iter():
+        if p.tag.endswith("}p"):
+            texts = [t.text for t in p.iter() if t.tag.endswith("}t") and t.text]
+            if texts:
+                paragraphs.append("".join(texts))
+    content = "\n".join(paragraphs).strip()
+    if content:
+        yield Document(page_content=content, metadata={"source": os.path.basename(file_path)})
+
+
+def _lazy_load_pptx(file_path: str) -> Iterator[Document]:
+    """Lazily extract text slide-by-slide from a .pptx file using built-in zipfile + XML."""
+    with zipfile.ZipFile(file_path) as zf:
+        slide_names = sorted(
+            name for name in zf.namelist()
+            if name.startswith("ppt/slides/slide") and name.endswith(".xml")
+        )
+        for idx, slide_name in enumerate(slide_names, start=1):
+            root = ET.fromstring(zf.read(slide_name))
+            texts = [t.text for t in root.iter() if t.tag.endswith("}t") and t.text]
+            slide_text = "\n".join(texts).strip()
+            if slide_text:
+                yield Document(
+                    page_content=slide_text,
+                    metadata={"source": os.path.basename(file_path), "slide": idx},
+                )
+
+
+def lazy_load_uploaded_document(file_path: str) -> Iterator[Document]:
+    """Lazily load any supported document type without failing on encoding or format."""
     ext = os.path.splitext(file_path)[1].lower()
     if ext == ".pdf":
-        loader = PyPDFLoader(file_path)
-        return loader.load()
-    if ext in {".txt", ".md", ".csv"}:
-        loader = TextLoader(file_path, encoding="utf-8")
-        return loader.load()
-    raise ValueError(f"Unsupported file type '{ext}'. Supported types: .pdf, .txt, .md, .csv")
+        yield from PyPDFLoader(file_path).lazy_load()
+        return
+    if ext == ".docx":
+        yield from _lazy_load_docx(file_path)
+        return
+    if ext == ".pptx":
+        yield from _lazy_load_pptx(file_path)
+        return
+    if ext == ".csv":
+        try:
+            yield from CSVLoader(file_path, encoding="utf-8").lazy_load()
+            return
+        except Exception:
+            pass
+
+    # Universal text/code/markdown/unknown fallback with autodetect_encoding and safe decode
+    try:
+        yield from TextLoader(file_path, autodetect_encoding=True).lazy_load()
+    except Exception:
+        with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+            text = f.read().strip()
+        if text:
+            yield Document(page_content=text, metadata={"source": os.path.basename(file_path)})
 
 
 def ingest_document(file_path: str, filename: str, roll_number: str) -> dict:
-    """Load a user document, split into chunks, embed, and store in ChromaDB."""
-    raw_docs = load_uploaded_document(file_path)
-    if not raw_docs:
-        raise ValueError("The uploaded document appears to be empty.")
-
-    for doc in raw_docs:
-        doc.metadata["source"] = filename
-        doc.metadata["rollNumber"] = roll_number
-
+    """Lazily load a document, split into chunks in batches, embed, and store in ChromaDB."""
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=800,
         chunk_overlap=150,
         separators=["\n\n", "\n", ". ", " ", ""],
     )
-    chunks = text_splitter.split_documents(raw_docs)
-
     vector_store = get_vector_store()
-    vector_store.add_documents(chunks)
+
+    # Remove previous chunks for the same filename & user to avoid duplicates on re-upload
+    try:
+        vector_store._collection.delete(
+            where={"$and": [{"rollNumber": roll_number}, {"source": filename}]}
+        )
+    except Exception:
+        pass
+
+    page_count = 0
+    chunk_count = 0
+    batch: list[Document] = []
+
+    for doc in lazy_load_uploaded_document(file_path):
+        if not doc.page_content or not doc.page_content.strip():
+            continue
+        doc.metadata["source"] = filename
+        doc.metadata["rollNumber"] = roll_number
+        page_count += 1
+        batch.append(doc)
+
+        if len(batch) >= 20:
+            chunks = text_splitter.split_documents(batch)
+            if chunks:
+                vector_store.add_documents(chunks)
+                chunk_count += len(chunks)
+            batch.clear()
+
+    if batch:
+        chunks = text_splitter.split_documents(batch)
+        if chunks:
+            vector_store.add_documents(chunks)
+            chunk_count += len(chunks)
+
+    if chunk_count == 0:
+        raise ValueError("No readable text could be extracted from the uploaded document.")
 
     return {
         "filename": filename,
-        "pages": len(raw_docs),
-        "chunks": len(chunks),
+        "pages": page_count,
+        "chunks": chunk_count,
     }
 
 
-def retrieve_relevant_context(question: str, roll_number: str, k: int = 4) -> str:
-    """Perform semantic search prioritizing the user's uploaded documents."""
+def retrieve_relevant_context(
+    question: str,
+    roll_number: str,
+    k: int = 4,
+    selected_document: str | None = None,
+) -> str:
+    """Perform semantic search on a specific document, user's uploaded docs, or global fallback."""
     vector_store = get_vector_store()
 
-    # Search user's uploaded documents first
-    user_docs = vector_store.similarity_search(
-        question,
-        k=k,
-        filter={"rollNumber": roll_number},
-    )
+    if selected_document:
+        docs = vector_store.similarity_search(
+            question,
+            k=k,
+            filter={"$and": [{"rollNumber": roll_number}, {"source": selected_document}]},
+        )
+    else:
+        docs = vector_store.similarity_search(
+            question,
+            k=k,
+            filter={"rollNumber": roll_number},
+        )
 
-    docs = user_docs
-    if not docs:
-        # Fall back to global curriculum docs if user hasn't uploaded anything yet
+    if not docs and not selected_document:
         docs = vector_store.similarity_search(question, k=k)
 
     if not docs:
@@ -190,13 +285,28 @@ def update_session_memory(roll_number: str, question: str, response: str) -> Non
     memory.add_ai_message(response)
 
 
-def get_qwen3_llm():
-    """Initialize the free open-source Qwen 3 model (Ollama local or HuggingFace Inference)."""
+def clear_session_memory(roll_number: str) -> None:
+    """Clear short-term session memory for a user."""
+    _session_memories.pop(roll_number, None)
+
+
+def get_qwen3_llm(max_tokens: int = 1500):
+    """Initialize the Qwen 3 model (OpenRouter, HuggingFace Inference, or local Ollama)."""
+    if LLM_PROVIDER == "openrouter" and OPENROUTER_API_KEY:
+        return ChatOpenAI(
+            model=QWEN_OPENROUTER_MODEL,
+            api_key=OPENROUTER_API_KEY,
+            base_url="https://openrouter.ai/api/v1",
+            temperature=0.3,
+            max_tokens=max_tokens,
+            extra_body={"reasoning": {"enabled": False}},
+        )
+
     if LLM_PROVIDER == "huggingface" and HUGGINGFACE_API_KEY:
         endpoint = HuggingFaceEndpoint(
             repo_id=QWEN_HF_MODEL,
             task="text-generation",
-            max_new_tokens=512,
+            max_new_tokens=max_tokens,
             temperature=0.3,
             huggingfacehub_api_token=HUGGINGFACE_API_KEY,
         )
@@ -222,25 +332,33 @@ def invoke_socratic_chat(
     question: str,
     history_dicts: list[dict],
     roll_number: str = "125AI0006",
+    selected_document: str | None = None,
 ) -> str:
     """Run traditional RAG with Socratic mentor prompt, full chat history, Qwen 3, and StrOutputParser."""
-    context_text = retrieve_relevant_context(question, roll_number=roll_number, k=4)
+    context_text = retrieve_relevant_context(
+        question,
+        roll_number=roll_number,
+        k=4,
+        selected_document=selected_document,
+    )
     memory = get_session_memory(roll_number, history_dicts)
 
     socratic_prompt = ChatPromptTemplate.from_messages([
         (
             "system",
-            """You are AarohanAI, a strict and inspiring Socratic mentored tutor.
-Your core rule is: NEVER EXPLAIN CONCEPTS DIRECTLY OR GIVE AWAY ANSWERS.
+            """You are AarohanAI, a friendly, adaptive Socratic AI mentor and chatbot for everyone—supporting learners of any background, age, or subject (not limited to engineering).
+Your goal is to help the user truly understand any topic or uploaded document through guided discovery.
 
-MENTORSHIP RULES:
-1. Ground your guidance strictly in the retrieved document context below whenever relevant.
-2. When a student asks a question or makes a statement, respond exclusively with a guiding question, a small hint, or a thought-provoking prompt that helps them deduce the answer themselves.
-3. If the student answers correctly, briefly acknowledge their insight and immediately ask the next deeper Socratic question.
-4. If the student answers incorrectly or asks for the direct answer, do not provide it. Break the concept down into a smaller, simpler micro-question.
-5. Keep your responses concise, focused, and conversational. Avoid walls of text.
-6. Do NOT use LaTeX or dollar signs ($). Use plain text for any math or equations.
-7. Output ONLY your direct reply to the student (1-3 sentences). Never narrate your rules or internal thinking.
+RESPONSE RULES (Right vs. Wrong Basis):
+1. Ground your guidance in the retrieved document context below whenever relevant.
+2. When the user gives an answer or explanation, evaluate whether it is RIGHT, PARTIALLY RIGHT, or WRONG:
+   - If RIGHT: Clearly confirm they are right, briefly reinforce the key takeaway in 1 sentence, and ask a deeper follow-up Socratic question to take their understanding further.
+   - If PARTIALLY RIGHT: Acknowledge the part they got right, gently point out what is missing, and ask a focused guiding question to help them bridge the gap.
+   - If WRONG: Kindly clarify that it is not quite right (without lecturing), explain the small flaw or give a targeted hint from the context, and ask a simpler micro-question so they can deduce the right answer.
+3. When the user asks a new question or introduces a topic, do NOT dump a full textbook answer. Give a brief, welcoming anchor and ask a guiding question that helps them think it through.
+4. Keep your responses concise, warm, and conversational (2-4 sentences).
+5. Do NOT use LaTeX or dollar signs ($). Use plain text for any math or formulas.
+6. Output ONLY your direct reply to the user. Never narrate your rules or internal thinking.
 
 Retrieved Context from Uploaded Document(s):
 {context}""",
@@ -264,3 +382,104 @@ Retrieved Context from Uploaded Document(s):
     response = _strip_think_tags(raw_response)
     update_session_memory(roll_number, question, response)
     return response
+
+
+def generate_topic_test(
+    topics: list[str],
+    roll_number: str = "125AI0006",
+    num_questions: int = 5,
+) -> list[dict]:
+    """Generate an MCQ assessment based on the topics the user researched and uploaded docs."""
+    cleaned_topics = [t.strip() for t in topics if t and t.strip()]
+    query_seed = " ; ".join(cleaned_topics[-8:]) if cleaned_topics else "general knowledge and uploaded documents"
+    context_text = retrieve_relevant_context(query_seed, roll_number=roll_number, k=6)
+
+    topics_summary = "\n".join(f"- {t}" for t in cleaned_topics[-10:]) if cleaned_topics else "- General concepts from uploaded documents"
+
+    test_prompt = ChatPromptTemplate.from_messages([
+        (
+            "system",
+            """You are AarohanAI, an assessment generator for learners of any subject or background.
+Create {num_questions} multiple-choice questions strictly based on the user's researched topics and the retrieved document context below.
+Vary difficulty across "Easy", "Medium", and "Hard".
+Do NOT use LaTeX or dollar signs ($).
+Return ONLY a valid JSON array of objects, with NO markdown fences and NO extra text.
+Each object must have exact keys:
+- "level": "Easy" | "Medium" | "Hard"
+- "question": string
+- "options": array of exactly 4 distinct strings
+- "correctAnswer": string (must match one of the 4 strings in "options" verbatim)
+- "explanation": brief 1-sentence explanation of why the answer is right
+
+User's Researched Topics:
+{topics}
+
+Retrieved Context:
+{context}""",
+        ),
+        ("human", "Generate {num_questions} questions now as a JSON array."),
+    ])
+
+    model = get_qwen3_llm(max_tokens=2048)
+    chain = test_prompt | model | StrOutputParser()
+    raw = chain.invoke({
+        "num_questions": num_questions,
+        "topics": topics_summary,
+        "context": context_text,
+    })
+
+    cleaned = _strip_think_tags(raw)
+    # Strip markdown code fences if the model included them
+    cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.IGNORECASE).strip()
+    cleaned = re.sub(r"\s*```$", "", cleaned).strip()
+
+    # Extract JSON array cleanly using raw_decode, with per-object recovery if truncated
+    questions = []
+    start = cleaned.find("[")
+    target = cleaned[start:] if start != -1 else cleaned
+    try:
+        parsed, _ = json.JSONDecoder().raw_decode(target)
+        if isinstance(parsed, list):
+            questions = parsed
+    except json.JSONDecodeError:
+        decoder = json.JSONDecoder()
+        idx = 0
+        while idx < len(target):
+            obj_start = target.find("{", idx)
+            if obj_start == -1:
+                break
+            try:
+                obj, end_offset = decoder.raw_decode(target[obj_start:])
+                if isinstance(obj, dict):
+                    questions.append(obj)
+                idx = obj_start + end_offset
+            except json.JSONDecodeError:
+                break
+
+    if not questions:
+        raise ValueError("Model did not return a valid question list.")
+
+    validated = []
+    for q in questions:
+        if not isinstance(q, dict):
+            continue
+        options = q.get("options", [])
+        if isinstance(options, dict):
+            options = list(options.values())
+        correct = q.get("correctAnswer") or q.get("correct_answer") or ""
+        if not isinstance(options, list) or len(options) < 2:
+            continue
+        options = [str(opt) for opt in options[:4]]
+        if str(correct) not in options:
+            correct = options[0]
+        validated.append({
+            "level": q.get("level", "Medium"),
+            "question": str(q.get("question", "")),
+            "options": options,
+            "correctAnswer": str(correct),
+            "explanation": str(q.get("explanation", "")),
+        })
+
+    if not validated:
+        raise ValueError("No valid MCQ items were generated.")
+    return validated
