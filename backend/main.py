@@ -4,7 +4,13 @@ import shutil
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from rag_engine import UPLOADS_DIR, ingest_document, invoke_socratic_chat
+from rag_engine import (
+    UPLOADS_DIR,
+    clear_session_memory,
+    generate_topic_test,
+    ingest_document,
+    invoke_socratic_chat,
+)
 
 app = FastAPI(title="AarohanAI Backend")
 
@@ -51,13 +57,7 @@ async def upload_document(
     rollNumber: str = Form("125AI0006"),
 ):
     roll = rollNumber.strip() if rollNumber else "125AI0006"
-    filename = os.path.basename(file.filename or "document.pdf")
-    ext = os.path.splitext(filename)[1].lower()
-    if ext not in {".pdf", ".txt", ".md", ".csv"}:
-        raise HTTPException(
-            status_code=400,
-            detail="Unsupported file format. Please upload a .pdf, .txt, .md, or .csv file.",
-        )
+    filename = os.path.basename(file.filename or "document.txt")
 
     user_upload_dir = os.path.join(UPLOADS_DIR, roll)
     os.makedirs(user_upload_dir, exist_ok=True)
@@ -97,6 +97,22 @@ async def list_uploaded_documents(roll_number: str):
 class ChatRequest(BaseModel):
     message: str
     rollNumber: str
+    selectedDocument: str | None = None
+
+
+class ClearChatRequest(BaseModel):
+    rollNumber: str
+
+
+@app.post("/api/chat/clear")
+async def clear_chat_endpoint(request: ClearChatRequest):
+    store = load_store()
+    roll = request.rollNumber.strip() if request.rollNumber else "125AI0006"
+    if roll in store:
+        store[roll]["chatHistory"] = []
+        save_store(store)
+    clear_session_memory(roll)
+    return {"status": "success", "chatHistory": []}
 
 @app.post("/api/chat")
 async def chat_endpoint(request: ChatRequest):
@@ -121,6 +137,7 @@ async def chat_endpoint(request: ChatRequest):
             question=request.message,
             history_dicts=store[roll]["chatHistory"],
             roll_number=roll,
+            selected_document=request.selectedDocument,
         )
     except Exception as e:
         raise HTTPException(
@@ -136,10 +153,44 @@ async def chat_endpoint(request: ChatRequest):
 
     return {"response": response_text, "chatHistory": store[roll]["chatHistory"]}
 
+class GenerateTestRequest(BaseModel):
+    rollNumber: str
+    numQuestions: int = 5
+
+
+@app.post("/api/generate-test")
+async def generate_test_endpoint(request: GenerateTestRequest):
+    store = load_store()
+    roll = request.rollNumber.strip() if request.rollNumber else "125AI0006"
+    record = store.get(roll, _default_student_record(roll))
+
+    topics = record.get("topicsExplored", [])
+    uploaded_docs = record.get("uploadedDocs", [])
+    if not topics and not uploaded_docs:
+        raise HTTPException(
+            status_code=400,
+            detail="Please chat about a topic or upload a document first so we can generate a test from your researched topics.",
+        )
+
+    try:
+        questions = generate_topic_test(
+            topics=topics,
+            roll_number=roll,
+            num_questions=max(1, min(request.numQuestions, 10)),
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to generate topic-based test: {e}")
+
+    return {
+        "questions": questions,
+        "topicsUsed": topics[-10:],
+    }
+
+
 class TestResultRequest(BaseModel):
     rollNumber: str
     isCorrect: bool
-    isFinalSubmission: bool = True  # Enforce final submission by default
+    isFinalSubmission: bool = True
 
 @app.post("/api/test-result")
 async def test_result_endpoint(request: TestResultRequest):
@@ -147,38 +198,18 @@ async def test_result_endpoint(request: TestResultRequest):
     roll = request.rollNumber.strip() if request.rollNumber else "125AI0006"
 
     if roll not in store:
-        store[roll] = {
-            "rollNumber": roll,
-            "queriesCount": 0,
-            "lastQuery": "Diagnostic Test",
-            "topicsExplored": [],
-            "testsPassed": 0,
-            "testsAttempted": 0,
-            "testCompleted": False,
-            "chatHistory": []
-        }
-
-    # STRICT CHECK: Prevent any further test actions if already completed
-    if store[roll].get("testCompleted", False):
-        raise HTTPException(
-            status_code=400, 
-            detail="Assessment already completed. You can only attempt this test once."
-        )
+        store[roll] = _default_student_record(roll)
 
     store[roll]["testsAttempted"] += 1
     if request.isCorrect:
         store[roll]["testsPassed"] += 1
-
-    # Mark test as permanently completed on submission
-    if request.isFinalSubmission:
-        store[roll]["testCompleted"] = True
 
     save_store(store)
     return {
         "status": "success", 
         "testsPassed": store[roll]["testsPassed"], 
         "testsAttempted": store[roll]["testsAttempted"],
-        "testCompleted": store[roll]["testCompleted"]
+        "testCompleted": False
     }
 
 @app.get("/api/progress/{roll_number}")
