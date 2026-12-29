@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, Bot, User, Sparkles, Loader2, Upload, FileText } from "lucide-react";
+import { Send, Bot, User, Sparkles, Loader2, Upload, FileText, Trash2 } from "lucide-react";
 
 export default function ChatDashboard({ user }) {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const [uploadedDocs, setUploadedDocs] = useState([]);
+  const [selectedDocument, setSelectedDocument] = useState("");
   const [uploadStatus, setUploadStatus] = useState(null);
   const messagesEndRef = useRef(null);
   const fileInputRef = useRef(null);
@@ -57,7 +59,11 @@ export default function ChatDashboard({ user }) {
       const res = await fetch("http://localhost:8000/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: userMessage, rollNumber: user.rollNumber })
+        body: JSON.stringify({
+          message: userMessage,
+          rollNumber: user.rollNumber,
+          selectedDocument: selectedDocument || null
+        })
       });
       const data = await res.json();
       if (!res.ok) {
@@ -66,6 +72,7 @@ export default function ChatDashboard({ user }) {
         setMessages((prev) => [...prev, { role: "assistant", content: data.response }]);
       }
     } catch (err) {
+      console.error("Chat request failed:", err);
       setMessages((prev) => [
         ...prev,
         { role: "assistant", content: "Connection error." }
@@ -95,16 +102,42 @@ export default function ChatDashboard({ user }) {
         setUploadStatus({ type: "error", text: data.detail || "Upload failed." });
       } else {
         setUploadedDocs(data.uploadedDocs || []);
+        setSelectedDocument(data.document.filename);
         setUploadStatus({
           type: "success",
           text: `Indexed "${data.document.filename}" (${data.document.chunks} chunks).`
         });
       }
     } catch (err) {
+      console.error("Document upload failed:", err);
       setUploadStatus({ type: "error", text: "Failed to upload document." });
     } finally {
       setUploading(false);
       e.target.value = "";
+    }
+  };
+
+  const handleClearChat = async () => {
+    if (clearing || loading) return;
+    setClearing(true);
+    try {
+      const res = await fetch("http://localhost:8000/api/chat/clear", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rollNumber: user.rollNumber })
+      });
+      if (res.ok) {
+        setMessages([
+          {
+            role: "assistant",
+            content: `Chat cleared. Ask a question or select a document to start fresh, ${user.name}.`
+          }
+        ]);
+      }
+    } catch (err) {
+      console.error("Failed to clear chat:", err);
+    } finally {
+      setClearing(false);
     }
   };
 
@@ -118,14 +151,25 @@ export default function ChatDashboard({ user }) {
           <div>
             <h2 className="text-base font-bold text-white">Socratic Mentor</h2>
             {uploadedDocs.length > 0 && (
-              <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5">
-                <FileText size={12} className="text-indigo-400" />
-                <span>{uploadedDocs.map((d) => d.filename).join(", ")}</span>
-              </p>
+              <div className="flex items-center gap-1.5 mt-1">
+                <FileText size={12} className="text-indigo-400 shrink-0" />
+                <select
+                  value={selectedDocument}
+                  onChange={(e) => setSelectedDocument(e.target.value)}
+                  className="bg-slate-900 border border-slate-700 text-slate-300 text-xs rounded-lg px-2 py-1 focus:outline-none focus:border-indigo-500"
+                >
+                  <option value="">All Uploaded Documents ({uploadedDocs.length})</option>
+                  {uploadedDocs.map((d, idx) => (
+                    <option key={idx} value={d.filename}>
+                      {d.filename} ({d.chunks} chunks)
+                    </option>
+                  ))}
+                </select>
+              </div>
             )}
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
           {uploadStatus && (
             <span className={`text-xs px-2.5 py-1 rounded-lg ${uploadStatus.type === "error" ? "bg-red-500/20 text-red-300" : "bg-emerald-500/20 text-emerald-300"}`}>
               {uploadStatus.text}
@@ -134,7 +178,6 @@ export default function ChatDashboard({ user }) {
           <input
             ref={fileInputRef}
             type="file"
-            accept=".pdf,.txt,.md,.csv"
             onChange={handleFileUpload}
             className="hidden"
           />
@@ -146,6 +189,16 @@ export default function ChatDashboard({ user }) {
           >
             {uploading ? <Loader2 size={14} className="animate-spin text-indigo-400" /> : <Upload size={14} className="text-indigo-400" />}
             <span>{uploading ? "Indexing..." : "Upload Document"}</span>
+          </button>
+          <button
+            type="button"
+            disabled={clearing || loading}
+            onClick={handleClearChat}
+            className="px-3.5 py-2 bg-slate-800 hover:bg-rose-950/60 hover:border-rose-800 hover:text-rose-300 disabled:opacity-50 text-slate-300 rounded-xl text-xs font-medium flex items-center gap-1.5 cursor-pointer border border-slate-700 transition-colors"
+            title="Clear chat history"
+          >
+            <Trash2 size={14} />
+            <span>{clearing ? "Clearing..." : "Clear Chat"}</span>
           </button>
         </div>
       </div>

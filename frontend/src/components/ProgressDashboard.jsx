@@ -27,8 +27,8 @@ export default function StudentDashboard({ rollNumber }) {
     <div className="flex-1 overflow-y-auto p-6 bg-slate-950">
       <div className="bg-slate-900 p-6 rounded-xl border border-slate-800 text-white max-w-3xl mx-auto space-y-6 shadow-xl">
         <div>
-          <h3 className="text-xl font-bold text-indigo-400 mb-1">Student Progress Dashboard</h3>
-          <p className="text-sm text-slate-300">Roll Number: <span className="font-semibold text-indigo-300">{progress.rollNumber}</span></p>
+          <h3 className="text-xl font-bold text-indigo-400 mb-1">Learning Progress Dashboard</h3>
+          <p className="text-sm text-slate-300">User ID: <span className="font-semibold text-indigo-300">{progress.rollNumber}</span></p>
         </div>
 
         <div className="grid grid-cols-3 gap-4 text-sm text-slate-400 pt-2 border-t border-slate-800">

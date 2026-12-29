@@ -45,9 +45,13 @@ function Dashboard({ user, onLogout }) {
       </div>
 
       <div className="flex-1 flex flex-col h-full overflow-hidden">
-        {activeTab === 'chat' && <ChatDashboard user={user} />}
+        <div className={activeTab === 'chat' ? 'flex-1 flex flex-col h-full overflow-hidden' : 'hidden'}>
+          <ChatDashboard user={user} />
+        </div>
         {activeTab === 'progress' && <StudentDashboard rollNumber={user.rollNumber} />}
-        {activeTab === 'testhub' && <TestHub rollNumber={user.rollNumber} />}
+        <div className={activeTab === 'testhub' ? 'flex-1 flex flex-col h-full overflow-y-auto' : 'hidden'}>
+          <TestHub rollNumber={user.rollNumber} />
+        </div>
       </div>
     </div>
   );
