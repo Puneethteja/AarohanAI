@@ -3,7 +3,6 @@ import axios from "axios";
 
 export default function TestHub({ rollNumber, onTestStartStatusChange }) {
   const [quizList, setQuizList] = useState([]);
-  const [topicsUsed, setTopicsUsed] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -49,7 +48,6 @@ export default function TestHub({ rollNumber, onTestStartStatusChange }) {
         numQuestions: 5,
       });
       setQuizList(res.data.questions || []);
-      setTopicsUsed(res.data.topicsUsed || []);
     } catch (err) {
       const detail = err.response?.data?.detail || "Failed to generate test from your researched topics.";
       setErrorMessage(detail);
@@ -128,17 +126,6 @@ export default function TestHub({ rollNumber, onTestStartStatusChange }) {
       {warningMessage && (
         <div className="mb-4 p-4 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-sm font-medium">
           {warningMessage}
-        </div>
-      )}
-
-      {topicsUsed.length > 0 && quizList.length > 0 && !testFinished && (
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <span className="text-xs text-slate-400">Based on your topics:</span>
-          {topicsUsed.slice(-4).map((t, i) => (
-            <span key={i} className="text-xs px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-indigo-300 truncate max-w-xs">
-              {t}
-            </span>
-          ))}
         </div>
       )}
 

@@ -105,7 +105,7 @@ export default function ChatDashboard({ user }) {
         setSelectedDocument(data.document.filename);
         setUploadStatus({
           type: "success",
-          text: `Indexed "${data.document.filename}" (${data.document.chunks} chunks).`
+          text: `Loaded "${data.document.filename}".`
         });
       }
     } catch (err) {
@@ -161,7 +161,7 @@ export default function ChatDashboard({ user }) {
                   <option value="">All Uploaded Documents ({uploadedDocs.length})</option>
                   {uploadedDocs.map((d, idx) => (
                     <option key={idx} value={d.filename}>
-                      {d.filename} ({d.chunks} chunks)
+                      {d.filename}
                     </option>
                   ))}
                 </select>

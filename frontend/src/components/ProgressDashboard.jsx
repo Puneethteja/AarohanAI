@@ -45,22 +45,6 @@ export default function StudentDashboard({ rollNumber }) {
             <span className="text-xs">Mastery</span>
           </div>
         </div>
-
-        <div className="border-t border-slate-800 pt-4">
-          <h4 className="text-md font-semibold text-indigo-300 mb-3">Researched Topics / Prompts History</h4>
-          {progress.topicsList && progress.topicsList.length > 0 ? (
-            <ul className="space-y-2 max-h-60 overflow-y-auto pr-2">
-              {progress.topicsList.map((topic, idx) => (
-                <li key={idx} className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-xs text-slate-300 flex items-center justify-between">
-                  <span>{topic}</span>
-                  <span className="text-indigo-400 font-mono">#{idx + 1}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-xs text-slate-500">No researched topics recorded yet.</p>
-          )}
-        </div>
       </div>
     </div>
   );
