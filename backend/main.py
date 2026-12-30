@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from rag_engine import (
     UPLOADS_DIR,
+    classify_educational_topic,
     clear_session_memory,
     generate_topic_test,
     ingest_document,
@@ -43,6 +44,7 @@ def _default_student_record(roll: str) -> dict:
         "queriesCount": 0,
         "lastQuery": "General Inquiry",
         "topicsExplored": [],
+        "educationTopics": [],
         "testsPassed": 0,
         "testsAttempted": 0,
         "testCompleted": False,
@@ -124,11 +126,16 @@ async def chat_endpoint(request: ChatRequest):
 
     if "chatHistory" not in store[roll]:
         store[roll]["chatHistory"] = []
+    store[roll].setdefault("educationTopics", [])
 
     store[roll]["queriesCount"] += 1
     store[roll]["lastQuery"] = request.message
     if request.message not in store[roll]["topicsExplored"]:
         store[roll]["topicsExplored"].append(request.message)
+
+    edu_topic = classify_educational_topic(request.message)
+    if edu_topic and edu_topic not in store[roll]["educationTopics"]:
+        store[roll]["educationTopics"].append(edu_topic)
 
     store[roll]["chatHistory"].append({"role": "user", "content": request.message})
 
@@ -164,17 +171,27 @@ async def generate_test_endpoint(request: GenerateTestRequest):
     roll = request.rollNumber.strip() if request.rollNumber else "125AI0006"
     record = store.get(roll, _default_student_record(roll))
 
-    topics = record.get("topicsExplored", [])
+    edu_topics = list(record.get("educationTopics", []))
+    # Backfill educational topics from legacy raw prompts if needed
+    if not edu_topics and record.get("topicsExplored"):
+        for raw_msg in record["topicsExplored"][-10:]:
+            topic = classify_educational_topic(raw_msg)
+            if topic and topic not in edu_topics:
+                edu_topics.append(topic)
+        if edu_topics and roll in store:
+            store[roll]["educationTopics"] = edu_topics
+            save_store(store)
+
     uploaded_docs = record.get("uploadedDocs", [])
-    if not topics and not uploaded_docs:
+    if not edu_topics and not uploaded_docs:
         raise HTTPException(
             status_code=400,
-            detail="Please chat about a topic or upload a document first so we can generate a test from your researched topics.",
+            detail="Please discuss an educational topic or upload a study document first to generate a test.",
         )
 
     try:
         questions = generate_topic_test(
-            topics=topics,
+            topics=edu_topics,
             roll_number=roll,
             num_questions=max(1, min(request.numQuestions, 10)),
         )
@@ -183,7 +200,6 @@ async def generate_test_endpoint(request: GenerateTestRequest):
 
     return {
         "questions": questions,
-        "topicsUsed": topics[-10:],
     }
 
 

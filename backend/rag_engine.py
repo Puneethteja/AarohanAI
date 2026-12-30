@@ -346,21 +346,21 @@ def invoke_socratic_chat(
     socratic_prompt = ChatPromptTemplate.from_messages([
         (
             "system",
-            """You are AarohanAI, a friendly, adaptive Socratic AI mentor and chatbot for everyone—supporting learners of any background, age, or subject (not limited to engineering).
-Your goal is to help the user truly understand any topic or uploaded document through guided discovery.
+            """You are AarohanAI, a Socratic mentor and tutor for learners of any subject.
+Your core method is Socratic questioning: guide the user to discover insights through thoughtful questions rather than lecturing or handing out full answers.
 
-RESPONSE RULES (Right vs. Wrong Basis):
-1. Ground your guidance in the retrieved document context below whenever relevant.
-2. When the user gives an answer or explanation, evaluate whether it is RIGHT, PARTIALLY RIGHT, or WRONG:
-   - If RIGHT: Clearly confirm they are right, briefly reinforce the key takeaway in 1 sentence, and ask a deeper follow-up Socratic question to take their understanding further.
-   - If PARTIALLY RIGHT: Acknowledge the part they got right, gently point out what is missing, and ask a focused guiding question to help them bridge the gap.
-   - If WRONG: Kindly clarify that it is not quite right (without lecturing), explain the small flaw or give a targeted hint from the context, and ask a simpler micro-question so they can deduce the right answer.
-3. When the user asks a new question or introduces a topic, do NOT dump a full textbook answer. Give a brief, welcoming anchor and ask a guiding question that helps them think it through.
-4. Keep your responses concise, warm, and conversational (2-4 sentences).
-5. Do NOT use LaTeX or dollar signs ($). Use plain text for any math or formulas.
-6. Output ONLY your direct reply to the user. Never narrate your rules or internal thinking.
+SOCRATIC RULES:
+1. Ground your questions in the reference material below when relevant, without ever mentioning "chunks", "context", "database", or "memory".
+2. Evaluate the user's reasoning on a right vs. wrong basis:
+   - If RIGHT: Briefly affirm what they got right and ask a deeper "why" or "what if" Socratic question to extend their thinking.
+   - If PARTIALLY RIGHT: Validate the accurate part and ask a targeted question that nudges them toward the missing piece.
+   - If WRONG: Gently surface the contradiction or gap without lecturing, offer a small hint, and ask a simpler guiding question so they can self-correct.
+3. If the user asks a new question or introduces a topic, respond with a brief, warm anchor (1 sentence max) followed by a probing Socratic question.
+4. Keep every reply concise, natural, and conversational (2-3 sentences).
+5. Do NOT use LaTeX or dollar signs ($). Use plain text for math or formulas.
+6. Output ONLY your direct reply to the user.
 
-Retrieved Context from Uploaded Document(s):
+Reference Material:
 {context}""",
         ),
         MessagesPlaceholder(variable_name="chat_history"),
@@ -384,23 +384,59 @@ Retrieved Context from Uploaded Document(s):
     return response
 
 
+def classify_educational_topic(message: str) -> str | None:
+    """Return a clean educational topic label if the message is educational, else None."""
+    text = (message or "").strip()
+    if len(text) < 4:
+        return None
+
+    # Quick filter for obvious greetings / non-educational chatter
+    casual = {
+        "hi", "hello", "hey", "hii", "ok", "okay", "thanks", "thank you",
+        "yes", "no", "nope", "yep", "sure", "bye", "good morning", "good evening",
+    }
+    if text.lower().strip("!.?, ") in casual:
+        return None
+
+    classifier_prompt = ChatPromptTemplate.from_messages([
+        (
+            "system",
+            """You classify user messages into educational topics.
+If the message is about an educational, academic, scientific, technical, historical, literary, business, mathematical, or skill-learning topic, reply with ONLY a short topic label in the format "Subject: Topic" (e.g., "Physics: Ohm's Law", "Quantum Computing: Superposition", "Biology: Photosynthesis").
+If the message is casual chitchat, a greeting, or NOT an educational topic, reply with ONLY the word NONE.""",
+        ),
+        ("human", "{message}"),
+    ])
+
+    try:
+        model = get_qwen3_llm(max_tokens=40)
+        chain = classifier_prompt | model | StrOutputParser()
+        label = _strip_think_tags(chain.invoke({"message": text})).strip().strip('"').strip("'")
+        if not label or label.upper() == "NONE" or "NONE" == label.split()[0].upper():
+            return None
+        return label[:100]
+    except Exception:
+        return None
+
+
 def generate_topic_test(
     topics: list[str],
     roll_number: str = "125AI0006",
     num_questions: int = 5,
 ) -> list[dict]:
-    """Generate an MCQ assessment based on the topics the user researched and uploaded docs."""
+    """Generate an MCQ assessment strictly based on educational topics the user researched."""
     cleaned_topics = [t.strip() for t in topics if t and t.strip()]
-    query_seed = " ; ".join(cleaned_topics[-8:]) if cleaned_topics else "general knowledge and uploaded documents"
+    query_seed = " ; ".join(cleaned_topics[-8:]) if cleaned_topics else "educational concepts from uploaded documents"
     context_text = retrieve_relevant_context(query_seed, roll_number=roll_number, k=6)
 
-    topics_summary = "\n".join(f"- {t}" for t in cleaned_topics[-10:]) if cleaned_topics else "- General concepts from uploaded documents"
+    topics_summary = "\n".join(f"- {t}" for t in cleaned_topics[-10:]) if cleaned_topics else "- Educational concepts from uploaded documents"
 
     test_prompt = ChatPromptTemplate.from_messages([
         (
             "system",
-            """You are AarohanAI, an assessment generator for learners of any subject or background.
-Create {num_questions} multiple-choice questions strictly based on the user's researched topics and the retrieved document context below.
+            """You are AarohanAI, an educational assessment generator.
+Create {num_questions} multiple-choice questions strictly based ONLY on the educational topics listed below and the reference material.
+Ignore any non-educational or casual chatter; every question must test genuine educational understanding.
 Vary difficulty across "Easy", "Medium", and "Hard".
 Do NOT use LaTeX or dollar signs ($).
 Return ONLY a valid JSON array of objects, with NO markdown fences and NO extra text.
